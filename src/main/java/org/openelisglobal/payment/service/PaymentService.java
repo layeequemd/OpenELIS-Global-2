@@ -20,4 +20,10 @@ public interface PaymentService extends BaseObjectService<Payment, String> {
      * is not allowed by {@link PaymentStatus#canTransitionTo}.
      */
     Payment transition(String paymentId, PaymentStatus next, String sysUserId);
+
+    /**
+     * As {@link #transition(String, PaymentStatus, String)}, and also records the
+     * gateway's payment id when one is given, in the same transaction.
+     */
+    Payment transition(String paymentId, PaymentStatus next, String gatewayPaymentId, String sysUserId);
 }

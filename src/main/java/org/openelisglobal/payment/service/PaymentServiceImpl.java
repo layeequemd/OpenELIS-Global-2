@@ -45,12 +45,21 @@ public class PaymentServiceImpl extends AuditableBaseObjectServiceImpl<Payment, 
     @Override
     @Transactional
     public Payment transition(String paymentId, PaymentStatus next, String sysUserId) {
+        return transition(paymentId, next, null, sysUserId);
+    }
+
+    @Override
+    @Transactional
+    public Payment transition(String paymentId, PaymentStatus next, String gatewayPaymentId, String sysUserId) {
         Payment payment = get(paymentId);
         if (payment == null) {
             throw new IllegalArgumentException("Payment not found: " + paymentId);
         }
         if (!payment.getStatus().canTransitionTo(next)) {
             throw new IllegalStateException("Cannot move payment from " + payment.getStatus() + " to " + next);
+        }
+        if (gatewayPaymentId != null) {
+            payment.setGatewayPaymentId(gatewayPaymentId);
         }
         payment.setStatus(next);
         payment.setSysUserId(sysUserId);

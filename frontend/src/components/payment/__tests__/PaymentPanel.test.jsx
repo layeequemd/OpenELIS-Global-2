@@ -235,6 +235,102 @@ describe("PaymentPanel", () => {
     expect(await screen.findByText(/Refund requested/)).toBeInTheDocument();
   });
 
+  describe("checking with Razorpay", () => {
+    const CHECK = { name: "Check with Razorpay" };
+
+    /** A 200 response whose body is the payment as the server now has it. */
+    const answer = (payment) =>
+      postToOpenElisServerFullResponse.mockImplementation((url, body, cb) =>
+        cb({ status: 200, json: () => Promise.resolve(payment) }),
+      );
+
+    test("is offered for a pending payment and posts for that payment", async () => {
+      serveGets({
+        [SAMPLE_LOOKUP]: [{ id: 42 }],
+        [SUMMARY]: summary({ status: "PENDING", shortUrl: "https://rzp.io/x" }),
+        [PAYMENTS]: [
+          { id: "p2", status: "PENDING" },
+          { id: "p1", status: "CANCELLED" },
+        ],
+      });
+      answer({ id: "p2", status: "PAID" });
+      renderPanel();
+
+      await userEvent.click(await screen.findByRole("button", CHECK));
+
+      expect(postToOpenElisServerFullResponse).toHaveBeenCalledWith(
+        "/rest/payments/p2/refresh",
+        null,
+        expect.any(Function),
+      );
+      expect(
+        await screen.findByText(/Payment status updated from Razorpay/),
+      ).toBeInTheDocument();
+      await waitFor(() =>
+        expect(
+          getFromOpenElisServer.mock.calls.filter(([url]) => url === SUMMARY),
+        ).toHaveLength(2),
+      );
+    });
+
+    test("says so when Razorpay shows no change", async () => {
+      serveGets({
+        [SAMPLE_LOOKUP]: [{ id: 42 }],
+        [SUMMARY]: summary({ status: "PENDING", shortUrl: "https://rzp.io/x" }),
+        [PAYMENTS]: [{ id: "p2", status: "PENDING" }],
+      });
+      answer({ id: "p2", status: "PENDING" });
+      renderPanel();
+
+      await userEvent.click(await screen.findByRole("button", CHECK));
+
+      expect(
+        await screen.findByText(/Razorpay shows no change/),
+      ).toBeInTheDocument();
+    });
+
+    test("is offered to Reception for a paid payment, to pick up a refund", async () => {
+      serveGets({
+        [SAMPLE_LOOKUP]: [{ id: 42 }],
+        [SUMMARY]: summary({ status: "PAID", paid: true }),
+        [PAYMENTS]: [{ id: "p1", status: "PAID" }],
+      });
+      renderPanel({ roles: ["Reception"] });
+
+      expect(await screen.findByRole("button", CHECK)).toBeEnabled();
+    });
+
+    test("is not offered when there is nothing to check", async () => {
+      serveGets({
+        [SAMPLE_LOOKUP]: [{ id: 42 }],
+        [SUMMARY]: summary({ status: "REFUNDED" }),
+        [PAYMENTS]: [{ id: "p1", status: "REFUNDED" }],
+      });
+      renderPanel();
+
+      expect(await screen.findByText("Refunded")).toBeInTheDocument();
+      expect(screen.queryByRole("button", CHECK)).not.toBeInTheDocument();
+    });
+
+    test("explains when Razorpay cannot be reached (502)", async () => {
+      serveGets({
+        [SAMPLE_LOOKUP]: [{ id: 42 }],
+        [SUMMARY]: summary({ status: "PENDING", shortUrl: "https://rzp.io/x" }),
+        [PAYMENTS]: [{ id: "p2", status: "PENDING" }],
+      });
+      postToOpenElisServerFullResponse.mockImplementation((url, body, cb) =>
+        cb({ status: 502 }),
+      );
+      renderPanel();
+
+      await userEvent.click(await screen.findByRole("button", CHECK));
+
+      expect(
+        await screen.findByText(/Razorpay could not be reached/),
+      ).toBeInTheDocument();
+    });
+  });
+
   describe("watching for the background payment link", () => {
     beforeEach(() => {
       vi.useFakeTimers();

@@ -47,6 +47,18 @@ const LINK_ERRORS = {
   404: "payment.error.notFound",
   502: "payment.error.gateway",
 };
+/**
+ * Statuses that "Check with Razorpay" can move on: an open link (paid,
+ * cancelled or expired since) and a paid payment (refunded since).
+ */
+const CAN_REFRESH = ["CREATED", "PENDING", "PAID"];
+const REFRESH_ERRORS = {
+  503: "payment.error.disabled",
+  422: "payment.error.refreshNotAllowed",
+  404: "payment.error.notFound",
+  403: "payment.error.forbidden",
+  502: "payment.error.gateway",
+};
 const REFUND_ERRORS = {
   503: "payment.error.disabled",
   422: "payment.error.refundNotAllowed",
@@ -74,6 +86,7 @@ const PaymentPanel = ({ accessionNumber, watchForAutoLink = false }) => {
   const [sampleId, setSampleId] = useState(null);
   const [summary, setSummary] = useState(null);
   const [paidPaymentId, setPaidPaymentId] = useState(null);
+  const [checkablePayment, setCheckablePayment] = useState(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState(null);
   const [confirmRefund, setConfirmRefund] = useState(false);
@@ -117,6 +130,13 @@ const PaymentPanel = ({ accessionNumber, watchForAutoLink = false }) => {
         ? payments.find((p) => p.status === "PAID")
         : null;
       setPaidPaymentId(paid ? paid.id : null);
+      // An order has at most one open or paid payment; prefer the open one.
+      const list = Array.isArray(payments) ? payments : [];
+      setCheckablePayment(
+        list.find((p) => p.status === "PENDING" || p.status === "CREATED") ||
+          list.find((p) => CAN_REFRESH.includes(p.status)) ||
+          null,
+      );
     });
   }, [sampleId]);
 
@@ -174,6 +194,39 @@ const PaymentPanel = ({ accessionNumber, watchForAutoLink = false }) => {
     );
   };
 
+  const checkWithRazorpay = () => {
+    const before = checkablePayment.status;
+    setBusy(true);
+    setMessage(null);
+    postToOpenElisServerFullResponse(
+      "/rest/payments/" + checkablePayment.id + "/refresh",
+      null,
+      (response) => {
+        const status = response ? response.status : 0;
+        if (status < 200 || status >= 300) {
+          setBusy(false);
+          setMessage({
+            kind: "error",
+            id: REFRESH_ERRORS[status] || "payment.error.generic",
+          });
+          return;
+        }
+        // The body is the payment as the server now has it.
+        const done = (payment) => {
+          setBusy(false);
+          const changed = Boolean(payment && payment.status !== before);
+          setMessage(
+            changed
+              ? { kind: "success", id: "payment.refresh.updated" }
+              : { kind: "info", id: "payment.refresh.unchanged" },
+          );
+          load();
+        };
+        response.json().then(done, () => done(null));
+      },
+    );
+  };
+
   if (!summary) {
     return null;
   }
@@ -187,6 +240,8 @@ const PaymentPanel = ({ accessionNumber, watchForAutoLink = false }) => {
     !waitingForAutoLink &&
     CAN_CREATE_LINK.includes(summary.status);
   const showRefund = isAdmin && summary.status === "PAID" && paidPaymentId;
+  const showRefresh =
+    checkablePayment != null && CAN_REFRESH.includes(checkablePayment.status);
 
   const amountRows = [
     ["payment.label.subtotal", summary.subtotalRupees],
@@ -264,11 +319,21 @@ const PaymentPanel = ({ accessionNumber, watchForAutoLink = false }) => {
         />
       )}
 
-      {(showCreate || showRefund) && (
+      {(showCreate || showRefund || showRefresh) && (
         <div className="payment-panel__actions">
           {showCreate && (
             <Button size="sm" onClick={createLink} disabled={busy}>
               <FormattedMessage id="payment.action.createLink" />
+            </Button>
+          )}
+          {showRefresh && (
+            <Button
+              size="sm"
+              kind="tertiary"
+              onClick={checkWithRazorpay}
+              disabled={busy}
+            >
+              <FormattedMessage id="payment.action.refresh" />
             </Button>
           )}
           {showRefund && (

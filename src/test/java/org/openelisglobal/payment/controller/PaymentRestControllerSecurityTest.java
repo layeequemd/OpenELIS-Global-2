@@ -17,6 +17,7 @@ import org.openelisglobal.payment.PaymentTaxSettings;
 import org.openelisglobal.payment.controller.rest.PaymentRestController;
 import org.openelisglobal.payment.service.OrderPricingService;
 import org.openelisglobal.payment.service.PaymentLinkService;
+import org.openelisglobal.payment.service.PaymentRefreshService;
 import org.openelisglobal.payment.service.PaymentRefundService;
 import org.openelisglobal.payment.service.PaymentService;
 import org.openelisglobal.payment.service.PaymentWebhookService;
@@ -51,6 +52,7 @@ public class PaymentRestControllerSecurityTest extends SecuritySliceMockMvcTest 
     private static final String PAYMENTS = "/rest/payments/sample/1";
     private static final String LINK = "/rest/payments/sample/1/link";
     private static final String REFUND = "/rest/payments/p1/refund";
+    private static final String REFRESH = "/rest/payments/p1/refresh";
     private static final String WEBHOOK = "/rest/payments/razorpay/webhook";
 
     /**
@@ -140,6 +142,28 @@ public class PaymentRestControllerSecurityTest extends SecuritySliceMockMvcTest 
         mockMvc.perform(post(REFUND).with(as("ADMIN"))).andExpect(passedTheRoleCheck());
     }
 
+    // --- refresh from Razorpay ---
+
+    @Test
+    public void refresh_WithoutAuthentication_Returns401() throws Exception {
+        mockMvc.perform(post(REFRESH)).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    public void refresh_ResultsRole_Returns403() throws Exception {
+        mockMvc.perform(post(REFRESH).with(as("RESULTS"))).andExpect(status().isForbidden());
+    }
+
+    @Test
+    public void refresh_ReceptionRole_PassesTheRoleCheck() throws Exception {
+        mockMvc.perform(post(REFRESH).with(as("RECEPTION"))).andExpect(passedTheRoleCheck());
+    }
+
+    @Test
+    public void refresh_AdminRole_PassesTheRoleCheck() throws Exception {
+        mockMvc.perform(post(REFRESH).with(as("ADMIN"))).andExpect(passedTheRoleCheck());
+    }
+
     // --- webhook ---
 
     @Test
@@ -194,6 +218,17 @@ public class PaymentRestControllerSecurityTest extends SecuritySliceMockMvcTest 
         @Bean
         PaymentRefundService paymentRefundService() {
             return mock(PaymentRefundService.class);
+        }
+
+        @Bean
+        PaymentRefreshService paymentRefreshService() {
+            Payment pending = new Payment();
+            pending.setId("p1");
+            pending.setAmountPaise(11800L);
+            pending.setStatus(PaymentStatus.PENDING);
+            PaymentRefreshService service = mock(PaymentRefreshService.class);
+            when(service.refresh(anyString(), anyString())).thenReturn(pending);
+            return service;
         }
 
         /** Spring autowires this into the DaemonContextExecutor mock's fields. */

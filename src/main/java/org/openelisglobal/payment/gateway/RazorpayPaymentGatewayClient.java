@@ -107,16 +107,69 @@ public class RazorpayPaymentGatewayClient implements PaymentGatewayClient {
     }
 
     @Override
+    public PaymentLinkState fetchPaymentLink(String gatewayLinkId) {
+        requireEnabled();
+        return parsePaymentLinkState(get("/payment_links/" + pathSegment(gatewayLinkId)).toString());
+    }
+
+    @Override
+    public boolean isFullyRefunded(String gatewayPaymentId) {
+        requireEnabled();
+        return parseFullyRefunded(get("/payments/" + pathSegment(gatewayPaymentId)).toString());
+    }
+
+    /**
+     * Reads a fetch-payment-link response: the link's status and the id of its
+     * captured payment, if any. A link's payments can include failed attempts, so
+     * only a captured one counts.
+     */
+    public static PaymentLinkState parsePaymentLinkState(String json) {
+        JsonNode root = readJson(json);
+        String status = text(root, "status");
+        String captured = null;
+        JsonNode payments = root.get("payments");
+        if (payments != null && payments.isArray()) {
+            for (JsonNode payment : payments) {
+                JsonNode id = payment.get("payment_id");
+                if ("captured".equals(payment.path("status").asText()) && id != null && !id.isNull()) {
+                    captured = id.asText();
+                    break;
+                }
+            }
+        }
+        return new PaymentLinkState(status, captured);
+    }
+
+    /**
+     * Reads a fetch-payment response: true only when Razorpay reports the whole
+     * amount refunded ({@code refund_status} "full"), not a partial refund.
+     */
+    public static boolean parseFullyRefunded(String json) {
+        return "full".equals(readJson(json).path("refund_status").asText(null));
+    }
+
+    @Override
     public boolean verifyWebhookSignature(String rawBody, String signatureHeader) {
         return RazorpayWebhookSignature.isValid(rawBody, signatureHeader, webhookSecret);
     }
 
+    private JsonNode get(String path) {
+        return send(authorized(path).GET().build());
+    }
+
     private JsonNode post(String path, String jsonBody) {
+        return send(authorized(path).header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(jsonBody, StandardCharsets.UTF_8)).build());
+    }
+
+    private HttpRequest.Builder authorized(String path) {
         String credentials = keyId + ":" + keySecret;
         String auth = Base64.getEncoder().encodeToString(credentials.getBytes(StandardCharsets.UTF_8));
-        HttpRequest request = HttpRequest.newBuilder(URI.create(baseUrl + path)).timeout(Duration.ofSeconds(20))
-                .header("Authorization", "Basic " + auth).header("Content-Type", "application/json")
-                .POST(HttpRequest.BodyPublishers.ofString(jsonBody, StandardCharsets.UTF_8)).build();
+        return HttpRequest.newBuilder(URI.create(baseUrl + path)).timeout(Duration.ofSeconds(20))
+                .header("Authorization", "Basic " + auth);
+    }
+
+    private JsonNode send(HttpRequest request) {
         try {
             HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
             if (response.statusCode() / 100 != 2) {
@@ -144,6 +197,25 @@ public class RazorpayPaymentGatewayClient implements PaymentGatewayClient {
             throw new PaymentGatewayException("Razorpay response missing " + field);
         }
         return value.asText();
+    }
+
+    private static JsonNode readJson(String json) {
+        try {
+            return MAPPER.readTree(json);
+        } catch (IOException e) {
+            throw new PaymentGatewayException("Razorpay response is not JSON", e);
+        }
+    }
+
+    /**
+     * Gateway ids come from our own database, but keep them to Razorpay's id
+     * characters so one can never change the request path.
+     */
+    private static String pathSegment(String id) {
+        if (id == null || !id.matches("[A-Za-z0-9_]+")) {
+            throw new PaymentGatewayException("Invalid gateway id");
+        }
+        return id;
     }
 
     private static boolean notBlank(String s) {

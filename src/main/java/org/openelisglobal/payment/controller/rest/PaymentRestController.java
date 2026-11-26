@@ -12,6 +12,7 @@ import org.openelisglobal.payment.gateway.PaymentGatewayDisabledException;
 import org.openelisglobal.payment.gateway.PaymentGatewayException;
 import org.openelisglobal.payment.service.OrderPricingService;
 import org.openelisglobal.payment.service.PaymentLinkService;
+import org.openelisglobal.payment.service.PaymentRefreshService;
 import org.openelisglobal.payment.service.PaymentRefundService;
 import org.openelisglobal.payment.service.PaymentService;
 import org.openelisglobal.payment.service.PaymentWebhookService;
@@ -51,6 +52,9 @@ public class PaymentRestController {
 
     @Autowired
     private PaymentRefundService paymentRefundService;
+
+    @Autowired
+    private PaymentRefreshService paymentRefreshService;
 
     @Autowired
     private PaymentTaxSettings taxSettings;
@@ -151,6 +155,28 @@ public class PaymentRestController {
         }
         String cleaned = eventId.replaceAll("[^A-Za-z0-9_-]", "");
         return cleaned.length() > 64 ? cleaned.substring(0, 64) : cleaned;
+    }
+
+    /**
+     * "Check with Razorpay": asks the gateway for the payment's current state and
+     * applies it, for when a webhook was missed. Returns the payment as it now is,
+     * changed or not.
+     */
+    @PreAuthorize(ORDER_STAFF)
+    @PostMapping(value = "/{paymentId}/refresh")
+    public ResponseEntity<PaymentForm> refresh(@PathVariable String paymentId, HttpServletRequest request) {
+        try {
+            Payment payment = paymentRefreshService.refresh(paymentId, ControllerUtills.getSysUserId(request));
+            return ResponseEntity.ok(PaymentForm.from(payment));
+        } catch (PaymentGatewayDisabledException e) {
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).build();
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.notFound().build();
+        } catch (IllegalStateException e) {
+            return ResponseEntity.unprocessableEntity().build();
+        } catch (PaymentGatewayException e) {
+            return ResponseEntity.status(HttpStatus.BAD_GATEWAY).build();
+        }
     }
 
     /**

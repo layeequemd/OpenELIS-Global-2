@@ -23,6 +23,12 @@ public interface PaymentGatewayClient {
     /** Refunds a captured payment and returns the refund id. */
     String refund(String gatewayPaymentId, long amountPaise);
 
+    /** Reads a payment link's current status from the gateway. */
+    PaymentLinkState fetchPaymentLink(String gatewayLinkId);
+
+    /** True when the gateway shows the payment as refunded in full. */
+    boolean isFullyRefunded(String gatewayPaymentId);
+
     /** Checks a webhook's signature header against its raw body. */
     boolean verifyWebhookSignature(String rawBody, String signatureHeader);
 }
