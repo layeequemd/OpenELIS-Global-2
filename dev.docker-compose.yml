@@ -141,7 +141,31 @@ services:
             - './frontend/packages:/app/packages:ro'
             - './frontend/index.html:/app/index.html:ro'
         environment:
+            # Docker Desktop doesn't pass file events from Windows into the
+            # container, so the watcher has to poll. Chokidar's default 100 ms
+            # interval keeps Node's file I/O pool busy with stat calls on the
+            # mounted source, so Sass reads never get a turn and the first page
+            # load hangs on src/index.scss. 1 s polling plus a larger pool fixes it.
             - CHOKIDAR_USEPOLLING=true
+            - CHOKIDAR_INTERVAL=1000
+            - UV_THREADPOOL_SIZE=16
+        # The published dev image predates sass-embedded (the native Sass
+        # compiler Vite prefers, several times faster than the pure-JS one).
+        # Install it once per container, nested so no other package changes.
+        command:
+            - sh
+            - -c
+            - |
+                if [ ! -d node_modules/sass-embedded ]; then
+                  rm -rf /tmp/se && mkdir -p /tmp/se && cd /tmp/se &&
+                  echo '{"name":"se","version":"1.0.0"}' > package.json &&
+                  npm install --no-audit --no-fund sass-embedded@1.79.5 &&
+                  mv node_modules/sass-embedded /app/node_modules/ &&
+                  mkdir -p /app/node_modules/sass-embedded/node_modules &&
+                  mv node_modules/* /app/node_modules/sass-embedded/node_modules/ &&
+                  cd /app
+                fi
+                exec npm start
         tty: true
 
     proxy:
