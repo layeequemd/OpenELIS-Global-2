@@ -180,3 +180,6 @@ volume/nce-attachments/
 
 # Local installation credentials
 /secrets/
+
+# Local secrets such as Razorpay keys (docs/payments-razorpay.md)
+volume/properties/extra.properties
