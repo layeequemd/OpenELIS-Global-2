@@ -6,15 +6,16 @@ install and run the server: how to switch it on, connect it to Razorpay, and
 check that it works.
 
 Online payment is **off by default**. Until you switch it on, order entry works
-exactly as before and the order screens show "Online payment is not enabled on
-this server."
+exactly as before and no payment links are created. The Payment panel still
+appears on the order screens; pressing **Create payment link** there shows
+"Online payment is not enabled on this server."
 
 ## How it works
 
 1. When an order is saved, OpenELIS adds up the prices of its tests and panels,
-   adds GST, and asks Razorpay for a payment link. This happens in the background
-   after the order is saved, so saving is never slowed down or blocked by
-   Razorpay.
+   adds GST, and asks Razorpay for a payment link. This happens in the
+   background after the order is saved, so saving is never slowed down or
+   blocked by Razorpay.
 2. The order screens show a **Payment** panel with the subtotal, GST, total, the
    status and the link. Staff can copy the link and send it to the patient, or
    OpenELIS can have Razorpay send it by SMS and email (see
@@ -34,9 +35,11 @@ You need:
 - A Razorpay account, with **test mode** and **live mode** API keys (Razorpay
   Dashboard → Account & Settings → API Keys).
 - A public HTTPS address for your OpenELIS server that Razorpay can reach, for
-  the webhook. A server that is only reachable inside your network can still
-  create links, but payments will not be marked Paid automatically (staff can
-  use **Check with Razorpay**, described below, instead).
+  the webhook. If the server is only reachable inside your network, see
+  [Server without a public IP](#server-without-a-public-ip-cloudflare-tunnel).
+  Without a webhook, links can still be created, but payments are not marked
+  Paid automatically (staff can use **Check with Razorpay**, described below,
+  instead).
 
 ## 1. Add the Razorpay settings
 
@@ -108,13 +111,14 @@ Webhook** and enter:
 
 Other events are accepted and ignored.
 
-Test mode and live mode have **separate** webhook lists in the Dashboard. Add the
-webhook in each mode you use.
+Test mode and live mode have **separate** webhook lists in the Dashboard. Add
+the webhook in each mode you use. You enter the URL once; it only needs changing
+if your server's address changes.
 
 The webhook address does not need a login: Razorpay is not an OpenELIS user.
 Instead, every call is checked against the webhook secret, and a call with a
-wrong signature is refused with HTTP 400 and changes nothing. Each Razorpay event
-is applied once; if Razorpay sends the same event again, it is ignored.
+wrong signature is refused with HTTP 400 and changes nothing. Each Razorpay
+event is applied once; if Razorpay sends the same event again, it is ignored.
 
 ## 3. Set prices and GST
 
@@ -123,7 +127,8 @@ Payment links are created only for orders whose tests all have a price.
 - **Test prices:** Test Catalogue Editor → the test → **Price (INR)**.
 - **Panel prices:** Panel Editor → the panel → **Price (INR)**. When an ordered
   panel has a price, the patient pays the panel price once instead of the prices
-  of its tests. Tests ordered outside a priced panel are charged their own price.
+  of its tests. Tests ordered outside a priced panel are charged their own
+  price.
 
 Prices are in rupees with at most two decimals (for example `1250` or
 `1250.50`), up to ₹10,00,000.
@@ -164,10 +169,10 @@ Refunds are always for the full amount paid. Partial refunds are not supported.
 ## Test mode first, then live
 
 1. Start with your **test mode** keys (`rzp_test_…`) and a test-mode webhook.
-   Razorpay's test checkout lets you pay without real money; **Netbanking →
-   any bank → Success** works reliably.
-2. Check the whole cycle: price a test, save an order, pay the link, refund it as
-   an administrator. The panel should go from Awaiting payment to Paid to
+   Razorpay's test checkout lets you pay without real money; **Netbanking → any
+   bank → Success** works reliably.
+2. Check the whole cycle: price a test, save an order, pay the link, refund it
+   as an administrator. The panel should go from Awaiting payment to Paid to
    Refunded.
 3. To go live, replace `keyId` and `keySecret` with the live keys, add a webhook
    in **live mode** with the live webhook secret, update `webhookSecret`, and
@@ -193,6 +198,120 @@ pass the request body through unchanged:
 
 See also [Run on Other Ports or Behind a Reverse Proxy](reverse-proxy.md).
 
+## Server without a public IP: Cloudflare Tunnel
+
+Many lab servers sit inside the hospital or lab network and have no public IP
+address, so Razorpay cannot call the webhook directly. A
+[Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/)
+solves this without opening any port: a small `cloudflared` container on the
+server opens an outbound connection to Cloudflare, and Cloudflare forwards
+requests for one public address (for example `pay.yourlab.org`) through it.
+
+Only the webhook is made public. Two layers make sure of that: the tunnel's
+public hostname routes only the webhook path, and a small nginx "gate" in front
+of OpenELIS accepts only `POST` on that path and answers 404 to everything else.
+The rest of OpenELIS stays private.
+
+```
+Razorpay ──HTTPS──▶ Cloudflare (pay.yourlab.org)
+                         │  outbound tunnel opened by the server
+                    cloudflared ──▶ webhook gate (nginx) ──▶ OpenELIS
+```
+
+You need:
+
+- A domain whose DNS is managed by Cloudflare. The free plan is enough. You can
+  use a subdomain of a domain you already have (your website keeps working).
+- Outbound HTTPS from the server to Cloudflare (ports 443 and 7844). No inbound
+  ports.
+
+### Create the tunnel
+
+1. In the Cloudflare dashboard, open **Zero Trust → Networks → Tunnels → Create
+   a tunnel**, choose **Cloudflared**, and give it a name such as
+   `openelis-razorpay`.
+2. On the install screen choose **Docker** and copy the token (the long value
+   after `--token`). Save it on the server in
+   `volume/properties/cloudflared.env`, as one line:
+
+   ```properties
+   TUNNEL_TOKEN=paste-the-token-here
+   ```
+
+   The token is a secret: anyone who has it can run your tunnel. Keep the file
+   out of git.
+
+3. On the tunnel's **Public hostname** tab, add a hostname:
+
+   - **Subdomain / Domain:** for example `pay` and `yourlab.org`
+   - **Path:** `^/api/OpenELIS-Global/rest/payments/razorpay/webhook$`
+   - **Service:** type `HTTP`, URL `webhook-gate:8080`
+
+   Cloudflare creates the DNS record for the subdomain itself.
+
+4. If **Security → Bots → Bot Fight Mode** is on for the domain, turn it off, or
+   add a WAF skip rule for the webhook path if your plan allows it. Otherwise
+   Cloudflare may challenge Razorpay's calls, and they never reach OpenELIS.
+
+### Run the gate and the tunnel
+
+Create `volume/nginx/razorpay-webhook-gate.conf`:
+
+```nginx
+server {
+  listen 8080;
+  client_max_body_size 1m;
+  location = /api/OpenELIS-Global/rest/payments/razorpay/webhook {
+    limit_except POST { deny all; }
+    proxy_pass https://oe.openelis.org:8443;
+    proxy_ssl_verify off;
+  }
+  location / { return 404; }
+}
+```
+
+Add the two services to your `docker-compose.yml`:
+
+```yaml
+services:
+  webhook-gate:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    volumes:
+      - ./volume/nginx/razorpay-webhook-gate.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - oe.openelis.org
+
+  cloudflared:
+    image: cloudflare/cloudflared:2024.12.2
+    restart: unless-stopped
+    command: tunnel --no-autoupdate --protocol http2 run
+    env_file: ./volume/properties/cloudflared.env
+    depends_on:
+      - webhook-gate
+```
+
+Then start them with `docker compose up -d webhook-gate cloudflared`. The
+`cloudflared` log should show `Registered tunnel connection`. The tunnel
+reconnects by itself after a restart or a network drop, and the address never
+changes.
+
+`--protocol http2` makes the tunnel use TCP instead of QUIC (UDP), which some
+networks block or drop. You can leave it out if QUIC works on your network.
+
+### Point Razorpay at it and check
+
+Use `https://pay.yourlab.org/api/OpenELIS-Global/rest/payments/razorpay/webhook`
+as the webhook URL in step 2. Then check:
+
+- `https://pay.yourlab.org/` and any other path answer **404**, and a `GET` on
+  the webhook path answers **403**: nothing else of OpenELIS is reachable.
+- After a test payment, the OpenELIS log shows
+  `Razorpay webhook event <id>: APPLIED` and the order shows **Paid**.
+
+The server still needs outbound HTTPS to `api.razorpay.com` to create links and
+refunds; the tunnel only carries the webhook in.
+
 ## Checking that it works
 
 - **Logs:** every webhook is logged by `PaymentRestController` as
@@ -211,13 +330,13 @@ See also [Run on Other Ports or Behind a Reverse Proxy](reverse-proxy.md).
 
 ## Troubleshooting
 
-**The panel says "Online payment is not enabled on this server."**
-`enabled` is not `true`, or `keyId` or `keySecret` is empty, or OpenELIS cannot
-see `extra.properties`. Check the secret is mounted (step 1) and that you
-recreated the container afterwards.
+**The panel says "Online payment is not enabled on this server."** `enabled` is
+not `true`, or `keyId` or `keySecret` is empty, or OpenELIS cannot see
+`extra.properties`. Check the secret is mounted (step 1) and that you recreated
+the container afterwards.
 
-**Payments stay "Awaiting payment" after the patient paid.**
-The webhook is not arriving or is being refused:
+**Payments stay "Awaiting payment" after the patient paid.** The webhook is not
+arriving or is being refused:
 
 - If the log shows `REJECTED_SIGNATURE`, the secret in the Razorpay Dashboard
   differs from `webhookSecret`. Enter the same value in both places.
@@ -230,10 +349,10 @@ panel: OpenELIS asks Razorpay for the current state and applies it, with the
 same rules as the webhook. It also picks up a refund that was confirmed while
 the webhook was failing.
 
-**"Razorpay could not be reached. Try again in a few minutes."**
-OpenELIS could not reach `api.razorpay.com`, or Razorpay refused the request.
-Check that the server can make outgoing HTTPS connections, and that the keys are
-correct and belong to the mode (test or live) you intend.
+**"Razorpay could not be reached. Try again in a few minutes."** OpenELIS could
+not reach `api.razorpay.com`, or Razorpay refused the request. Check that the
+server can make outgoing HTTPS connections, and that the keys are correct and
+belong to the mode (test or live) you intend.
 
 ## Known limits
 

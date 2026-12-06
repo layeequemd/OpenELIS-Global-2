@@ -181,5 +181,6 @@ volume/nce-attachments/
 # Local installation credentials
 /secrets/
 
-# Local secrets such as Razorpay keys (docs/payments-razorpay.md)
+# Local secrets such as Razorpay keys and the tunnel token (docs/payments-razorpay.md)
 volume/properties/extra.properties
+volume/properties/cloudflared.env
