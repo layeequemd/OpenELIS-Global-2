@@ -52,10 +52,12 @@ public class SamplePatientEntryForm extends BaseForm {
     private List<@Pattern(regexp = ValidationHelper.ID_REGEX) String> patientEmailNotificationTestIds;
 
     private List<@Pattern(regexp = ValidationHelper.ID_REGEX) String> patientSMSNotificationTestIds;
+    private List<@Pattern(regexp = ValidationHelper.ID_REGEX) String> patientWhatsAppNotificationTestIds;
 
     private List<@Pattern(regexp = ValidationHelper.ID_REGEX) String> providerEmailNotificationTestIds;
 
     private List<@Pattern(regexp = ValidationHelper.ID_REGEX) String> providerSMSNotificationTestIds;
+    private List<@Pattern(regexp = ValidationHelper.ID_REGEX) String> providerWhatsAppNotificationTestIds;
 
     private PatientUpdateStatus patientUpdateStatus = PatientUpdateStatus.ADD;
 
@@ -182,6 +184,14 @@ public class SamplePatientEntryForm extends BaseForm {
         this.patientSMSNotificationTestIds = patientSMSNotificationTestIds;
     }
 
+    public List<String> getPatientWhatsAppNotificationTestIds() {
+        return patientWhatsAppNotificationTestIds;
+    }
+
+    public void setPatientWhatsAppNotificationTestIds(List<String> patientWhatsAppNotificationTestIds) {
+        this.patientWhatsAppNotificationTestIds = patientWhatsAppNotificationTestIds;
+    }
+
     public List<String> getProviderEmailNotificationTestIds() {
         return providerEmailNotificationTestIds;
     }
@@ -196,6 +206,14 @@ public class SamplePatientEntryForm extends BaseForm {
 
     public void setProviderSMSNotificationTestIds(List<String> providerSMSNotificationTestIds) {
         this.providerSMSNotificationTestIds = providerSMSNotificationTestIds;
+    }
+
+    public List<String> getProviderWhatsAppNotificationTestIds() {
+        return providerWhatsAppNotificationTestIds;
+    }
+
+    public void setProviderWhatsAppNotificationTestIds(List<String> providerWhatsAppNotificationTestIds) {
+        this.providerWhatsAppNotificationTestIds = providerWhatsAppNotificationTestIds;
     }
 
     public PatientUpdateStatus getPatientUpdateStatus() {

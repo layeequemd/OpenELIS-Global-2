@@ -103,19 +103,20 @@ public class SamplePatientEntryRestController extends BaseSampleEntryController 
 
     private static final String[] ALLOWED_FIELDS = new String[] { "rememberSiteAndRequester", "customNotificationLogic",
             "patientEmailNotificationTestIds", "patientSMSNotificationTestIds", "providerEmailNotificationTestIds",
-            "providerSMSNotificationTestIds", "patientProperties.currentDate", "patientProperties.patientLastUpdated",
-            "patientProperties.personLastUpdated", "patientProperties.patientUpdateStatus",
-            "patientProperties.patientPK", "patientProperties.guid", "patientProperties.fhirUuid",
-            "patientProperties.STnumber", "patientProperties.subjectNumber", "patientProperties.nationalId",
-            "patientProperties.lastName", "patientProperties.firstName", "patientProperties.aka",
-            "patientProperties.mothersName", "patientProperties.mothersInitial", "patientProperties.streetAddress",
-            "patientProperties.commune", "patientProperties.city", "patientProperties.addressDepartment",
-            "patientProperties.addressDepartment", "patientPhone", "patientProperties.primaryPhone",
-            "patientProperties.email", "patientProperties.healthRegion", "patientProperties.healthDistrict",
-            "patientProperties.birthDateForDisplay", "patientProperties.age", "patientProperties.gender",
-            "patientProperties.patientType", "patientProperties.insuranceNumber", "patientProperties.occupation",
-            "patientProperties.education", "patientProperties.maritialStatus", "patientProperties.nationality",
-            "patientProperties.otherNationality", "patientClinicalProperties.stdOther",
+            "providerSMSNotificationTestIds", "patientWhatsAppNotificationTestIds",
+            "providerWhatsAppNotificationTestIds", "patientProperties.currentDate",
+            "patientProperties.patientLastUpdated", "patientProperties.personLastUpdated",
+            "patientProperties.patientUpdateStatus", "patientProperties.patientPK", "patientProperties.guid",
+            "patientProperties.fhirUuid", "patientProperties.STnumber", "patientProperties.subjectNumber",
+            "patientProperties.nationalId", "patientProperties.lastName", "patientProperties.firstName",
+            "patientProperties.aka", "patientProperties.mothersName", "patientProperties.mothersInitial",
+            "patientProperties.streetAddress", "patientProperties.commune", "patientProperties.city",
+            "patientProperties.addressDepartment", "patientProperties.addressDepartment", "patientPhone",
+            "patientProperties.primaryPhone", "patientProperties.email", "patientProperties.healthRegion",
+            "patientProperties.healthDistrict", "patientProperties.birthDateForDisplay", "patientProperties.age",
+            "patientProperties.gender", "patientProperties.patientType", "patientProperties.insuranceNumber",
+            "patientProperties.occupation", "patientProperties.education", "patientProperties.maritialStatus",
+            "patientProperties.nationality", "patientProperties.otherNationality", "patientClinicalProperties.stdOther",
             "patientClinicalProperties.tbDiarrhae", "patientClinicalProperties.stdZona",
             "patientClinicalProperties.tbPrurigol", "patientClinicalProperties.stdKaposi",
             "patientClinicalProperties.tbMenigitis", "patientClinicalProperties.stdCandidiasis",
@@ -397,8 +398,10 @@ public class SamplePatientEntryRestController extends BaseSampleEntryController 
 
         updateData.setPatientEmailNotificationTestIds(form.getPatientEmailNotificationTestIds());
         updateData.setPatientSMSNotificationTestIds(form.getPatientSMSNotificationTestIds());
+        updateData.setPatientWhatsAppNotificationTestIds(form.getPatientWhatsAppNotificationTestIds());
         updateData.setProviderEmailNotificationTestIds(form.getProviderEmailNotificationTestIds());
         updateData.setProviderSMSNotificationTestIds(form.getProviderSMSNotificationTestIds());
+        updateData.setProviderWhatsAppNotificationTestIds(form.getProviderWhatsAppNotificationTestIds());
         updateData.setCustomNotificationLogic(form.getCustomNotificationLogic());
         if (sampleOrder.getIsEQASample()) {
             updateData.setEqaSample(true);

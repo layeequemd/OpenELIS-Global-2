@@ -1315,6 +1315,12 @@ public class SamplePatientEntryServiceImpl implements SamplePatientEntryService 
         this.persistAnalysisNotificationConfig(analysis, updateData.getProviderSMSNotificationTestIds(),
                 analysisNotificationConfig, testNotificationConfig, NotificationMethod.SMS,
                 NotificationPersonType.PROVIDER);
+        this.persistAnalysisNotificationConfig(analysis, updateData.getPatientWhatsAppNotificationTestIds(),
+                analysisNotificationConfig, testNotificationConfig, NotificationMethod.WHATSAPP,
+                NotificationPersonType.PATIENT);
+        this.persistAnalysisNotificationConfig(analysis, updateData.getProviderWhatsAppNotificationTestIds(),
+                analysisNotificationConfig, testNotificationConfig, NotificationMethod.WHATSAPP,
+                NotificationPersonType.PROVIDER);
         analysisNotificationConfigService.save(analysisNotificationConfig);
     }
 
@@ -1327,7 +1333,7 @@ public class SamplePatientEntryServiceImpl implements SamplePatientEntryService 
         nto.setNotificationMethod(method);
         nto.setNotificationNature(notificationNature);
         nto.setNotificationPersonType(personType);
-        if (testIds.contains(analysis.getTest().getId())) {
+        if (testIds != null && testIds.contains(analysis.getTest().getId())) {
             nto.setActive(true);
         } else {
             nto.setActive(false);

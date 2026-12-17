@@ -70,6 +70,23 @@ public class NotificationPayloadTemplateServiceImpl
         save(oldTemplate);
     }
 
+    @Override
+    @Transactional
+    public void updateTemplateExternalId(NotificationPayloadTemplate template, String templateExternalId,
+            String sysUserId) {
+        String trimmed = templateExternalId == null ? "" : templateExternalId.trim();
+        if (trimmed.length() > MAX_TEMPLATE_EXTERNAL_ID_LENGTH) {
+            throw new IllegalArgumentException("templateExternalId");
+        }
+        NotificationPayloadTemplate stored = get(template.getId());
+        stored.setTemplateExternalId(trimmed.isEmpty() ? null : trimmed);
+        stored.setSysUserId(sysUserId);
+        save(stored);
+    }
+
+    /** The column's length. */
+    static final int MAX_TEMPLATE_EXTERNAL_ID_LENGTH = 100;
+
     static void validate(NotificationPayloadTemplate template) {
         if (template.getType() == null) {
             return;

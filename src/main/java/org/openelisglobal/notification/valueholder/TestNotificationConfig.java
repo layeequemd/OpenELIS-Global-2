@@ -165,6 +165,26 @@ public class TestNotificationConfig extends NotificationConfig<Test> {
                 NotificationPersonType.PROVIDER);
     }
 
+    @Override
+    public NotificationConfigOption getPatientWhatsApp() {
+        return getOptionFor(NotificationNature.RESULT_VALIDATION, NotificationMethod.WHATSAPP,
+                NotificationPersonType.PATIENT);
+    }
+
+    @Override
+    public NotificationConfigOption getProviderWhatsApp() {
+        return getOptionFor(NotificationNature.RESULT_VALIDATION, NotificationMethod.WHATSAPP,
+                NotificationPersonType.PROVIDER);
+    }
+
+    public void setPatientWhatsApp(NotificationConfigOption option) {
+        getOptions().add(option);
+    }
+
+    public void setProviderWhatsApp(NotificationConfigOption option) {
+        getOptions().add(option);
+    }
+
     public void setPatientEmail(NotificationConfigOption option) {
         getOptions().add(option);
     }

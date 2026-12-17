@@ -31,7 +31,8 @@ public class TestNotificationConfigMenuController extends BaseMenuController<Tes
 
     private static final String[] ALLOWED_FIELDS = new String[] { "menuList*.id", "menuList*.test.id",
             "menuList*.providerSMS.active", "menuList*.providerEmail.active", "menuList*.patientEmail.active",
-            "menuList*.patientSMS.active", "menuList*.defaultPayloadTemplate.id" };
+            "menuList*.patientSMS.active", "menuList*.patientWhatsApp.active", "menuList*.providerWhatsApp.active",
+            "menuList*.defaultPayloadTemplate.id" };
 
     @InitBinder
     public void initBinder(WebDataBinder binder) {

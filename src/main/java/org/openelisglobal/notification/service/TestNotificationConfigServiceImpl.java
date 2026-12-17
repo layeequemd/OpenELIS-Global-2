@@ -69,6 +69,8 @@ public class TestNotificationConfigServiceImpl extends AuditableBaseObjectServic
         oldConfig.getPatientSMS().setActive(targetTestNotificationConfig.getPatientSMS().getActive());
         oldConfig.getProviderEmail().setActive(targetTestNotificationConfig.getProviderEmail().getActive());
         oldConfig.getProviderSMS().setActive(targetTestNotificationConfig.getProviderSMS().getActive());
+        oldConfig.getPatientWhatsApp().setActive(targetTestNotificationConfig.getPatientWhatsApp().getActive());
+        oldConfig.getProviderWhatsApp().setActive(targetTestNotificationConfig.getProviderWhatsApp().getActive());
         oldConfig.setSysUserId(sysUserId);
         return save(oldConfig);
     }

@@ -1,6 +1,7 @@
 package org.openelisglobal.notification.service;
 
 import jakarta.annotation.PostConstruct;
+import java.util.Map;
 import java.util.Optional;
 import org.apache.commons.validator.GenericValidator;
 import org.openelisglobal.common.log.LogEvent;
@@ -172,21 +173,29 @@ public class TestNotificationServiceImpl implements TestNotificationService {
                     resultsViewInfo);
         } else if (NotificationMethod.SMS.equals(methodType) && canSendSMS(receiverPerson)) {
             createAndSendResultsNotificationSMS(testPerson, receiverPerson, option, resultForDisplay, resultsViewInfo);
+        } else if (NotificationMethod.WHATSAPP.equals(methodType) && canSendWhatsApp(receiverPerson)) {
+            createAndSendResultsNotificationWhatsApp(testPerson, receiverPerson, option, resultForDisplay,
+                    resultsViewInfo);
         }
+    }
+
+    /** The person's phone as sent to a gateway: digits and a leading +. */
+    private String phoneNumberOf(Person person) {
+        String rawPhone = !GenericValidator.isBlankOrNull(person.getPrimaryPhone()) ? person.getPrimaryPhone()
+                : person.getWorkPhone();
+        String phoneNumber = "";
+        for (char ch : rawPhone.toCharArray()) {
+            if (Character.isDigit(ch) || ch == '+') {
+                phoneNumber = phoneNumber + ch;
+            }
+        }
+        return phoneNumber;
     }
 
     private void createAndSendResultsNotificationSMS(Person testPerson, Person receiverPerson,
             NotificationConfigOption option, String resultForDisplay, ClientResultsViewBean resultsViewInfo) {
         try {
-            String rawPhone = !GenericValidator.isBlankOrNull(receiverPerson.getPrimaryPhone())
-                    ? receiverPerson.getPrimaryPhone()
-                    : receiverPerson.getWorkPhone();
-            String phoneNumber = "";
-            for (char ch : rawPhone.toCharArray()) {
-                if (Character.isDigit(ch) || ch == '+') {
-                    phoneNumber = phoneNumber + ch;
-                }
-            }
+            String phoneNumber = phoneNumberOf(receiverPerson);
             NotificationPayload payload = payloadFor(option, resultForDisplay, resultsViewInfo, testPerson);
             queue(NotificationChannel.SMS, receiverPerson, null, phoneNumber, payload, resultsViewInfo);
         } catch (RuntimeException e) {
@@ -194,6 +203,47 @@ public class TestNotificationServiceImpl implements TestNotificationService {
                     "could not queue sms notification");
             LogEvent.logError(e);
         }
+    }
+
+    /**
+     * WhatsApp sends the approved template when one is set (the template id is the
+     * gateway's, e.g. a Twilio Content SID; its one variable is the test name) and
+     * the template's text otherwise, which the gateway only accepts inside a
+     * conversation window or its sandbox. The channel puts the lab's country code
+     * in front of a local number when it sends.
+     */
+    private void createAndSendResultsNotificationWhatsApp(Person testPerson, Person receiverPerson,
+            NotificationConfigOption option, String resultForDisplay, ClientResultsViewBean resultsViewInfo) {
+        try {
+            String phoneNumber = phoneNumberOf(receiverPerson);
+            NotificationPayload payload = payloadFor(option, resultForDisplay, resultsViewInfo, testPerson);
+            String templateId = templateExternalIdFor(option);
+            Map<String, String> variables = templateId == null ? null
+                    : Map.of("1", resultsViewInfo.getResult().getAnalysis().getTest().getName());
+            queue(NotificationChannel.WHATSAPP, receiverPerson, null, phoneNumber, payload, resultsViewInfo, templateId,
+                    variables);
+        } catch (RuntimeException e) {
+            LogEvent.logError(this.getClass().getSimpleName(), "createAndSendResultsNotificationWhatsApp",
+                    "could not queue whatsapp notification");
+            LogEvent.logError(e);
+        }
+    }
+
+    /**
+     * The gateway template id for an option: the one on the template its text comes
+     * from, else the system default's, else none.
+     */
+    private String templateExternalIdFor(NotificationConfigOption option) {
+        NotificationPayloadTemplate template = findTemplate(option);
+        if (template != null && !GenericValidator.isBlankOrNull(template.getTemplateExternalId())) {
+            return template.getTemplateExternalId().trim();
+        }
+        NotificationPayloadTemplate systemDefault = notificationPayloadTemplateService
+                .getSystemDefaultPayloadTemplateForType(NotificationPayloadType.TEST_RESULT);
+        if (systemDefault != null && !GenericValidator.isBlankOrNull(systemDefault.getTemplateExternalId())) {
+            return systemDefault.getTemplateExternalId().trim();
+        }
+        return null;
     }
 
     private void createAndSendResultsNotificationEmail(Person testPerson, Person receiverPerson,
@@ -228,6 +278,12 @@ public class TestNotificationServiceImpl implements TestNotificationService {
      */
     private void queue(NotificationChannel channel, Person receiver, String email, String phone,
             NotificationPayload payload, ClientResultsViewBean resultsViewInfo) {
+        queue(channel, receiver, email, phone, payload, resultsViewInfo, null, null);
+    }
+
+    private void queue(NotificationChannel channel, Person receiver, String email, String phone,
+            NotificationPayload payload, ClientResultsViewBean resultsViewInfo, String templateExternalId,
+            Map<String, String> templateVariables) {
         Sample sample = resultsViewInfo.getResult().getAnalysis().getSampleItem().getSample();
         Person patient = sampleHumanService.getPatientForSample(sample).getPerson();
         boolean toPatient = receiver != null && patient != null && receiver.getId() != null
@@ -242,6 +298,9 @@ public class TestNotificationServiceImpl implements TestNotificationService {
                 .setRecipientDisplayName(displayName).setRecipientEmail(email).setRecipientPhone(phone)
                 .setSubject(payload.getSubject()).setMessage(payload.getMessage())
                 .setReferenceAccession(sample.getAccessionNumber()).addChannel(channel);
+        if (!GenericValidator.isBlankOrNull(templateExternalId)) {
+            request.setTemplateExternalId(templateExternalId).setTemplateVariables(templateVariables);
+        }
         deliveryOutboxService.enqueue(request);
     }
 
@@ -278,6 +337,8 @@ public class TestNotificationServiceImpl implements TestNotificationService {
             return emailEnabledForSystem();
         case SMS:
             return smsEnabledForSystem();
+        case WHATSAPP:
+            return deliveryOutboxService.isChannelSetUp(NotificationChannel.WHATSAPP);
         default:
             return false;
         }
@@ -312,6 +373,16 @@ public class TestNotificationServiceImpl implements TestNotificationService {
         if (!canSend) {
             LogEvent.logWarn(this.getClass().getSimpleName(), "canSendSMS",
                     "can't send SMS to person as they have no phone on file");
+        }
+        return canSend;
+    }
+
+    private boolean canSendWhatsApp(Person person) {
+        boolean canSend = person != null && (!GenericValidator.isBlankOrNull(person.getPrimaryPhone())
+                || !GenericValidator.isBlankOrNull(person.getWorkPhone()));
+        if (!canSend) {
+            LogEvent.logWarn(this.getClass().getSimpleName(), "canSendWhatsApp",
+                    "can't send WhatsApp to person as they have no phone on file");
         }
         return canSend;
     }

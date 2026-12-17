@@ -100,14 +100,11 @@ public class DeliveryChannelServiceImpl implements DeliveryChannelService {
             row.setHost(trim(wanted.getHost()));
             row.setUsername(trim(wanted.getUsername()));
             row.setSenderAddress(trim(wanted.getSenderAddress()));
+            applyCountryCode(row, wanted);
         }
         case SMS -> {
             row.setGateway(parse(SmsGateway.class, wanted.getGateway(), null));
-            row.setCountryCode(trim(wanted.getCountryCode()));
-            if (!GenericValidator.isBlankOrNull(row.getCountryCode())
-                    && !row.getCountryCode().matches("\\+?[0-9]{1,4}")) {
-                throw new IllegalArgumentException("countryCode");
-            }
+            applyCountryCode(row, wanted);
         }
         }
         boolean secretChanged = false;
@@ -121,6 +118,17 @@ public class DeliveryChannelServiceImpl implements DeliveryChannelService {
         }
         row.setSysUserId(sysUserId);
         return toDTO(channelDAO.save(row));
+    }
+
+    /**
+     * The country code put in front of a local phone number, for the channels that
+     * send to phone numbers (SMS and WhatsApp).
+     */
+    private static void applyCountryCode(DeliveryChannel row, DeliveryChannelDTO wanted) {
+        row.setCountryCode(trim(wanted.getCountryCode()));
+        if (!GenericValidator.isBlankOrNull(row.getCountryCode()) && !row.getCountryCode().matches("\\+?[0-9]{1,4}")) {
+            throw new IllegalArgumentException("countryCode");
+        }
     }
 
     private static String connectionSignature(DeliveryChannel row) {

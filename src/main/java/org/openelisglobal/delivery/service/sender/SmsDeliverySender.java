@@ -74,7 +74,7 @@ public class SmsDeliverySender implements DeliverySender {
      * (leading 0 dropped). A number that cannot be made international is returned
      * as typed; the gateway refuses it and the row says why.
      */
-    static String internationalNumber(String raw, String countryCode) {
+    public static String internationalNumber(String raw, String countryCode) {
         StringBuilder digits = new StringBuilder();
         boolean plus = raw.trim().startsWith("+");
         for (char ch : raw.toCharArray()) {

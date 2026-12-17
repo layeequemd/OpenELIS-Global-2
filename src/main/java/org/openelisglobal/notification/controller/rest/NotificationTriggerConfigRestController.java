@@ -110,6 +110,14 @@ public class NotificationTriggerConfigRestController {
             refused.put("disallowedFields", e.getFields());
             return refused;
         }
+        // Only a request that names the id changes it (an older page leaves it be).
+        if (body.templateExternalId() != null) {
+            try {
+                payloadTemplateService.updateTemplateExternalId(existing, body.templateExternalId(), sysUserId);
+            } catch (IllegalArgumentException e) {
+                return Map.of("error", "templateExternalId is too long", "field", "templateExternalId");
+            }
+        }
         return toTemplateDto(type);
     }
 
@@ -207,6 +215,7 @@ public class NotificationTriggerConfigRestController {
                 persisted == null ? factory.getSubject() : nullToEmpty(persisted.getSubjectTemplate()));
         dto.put("messageTemplate",
                 persisted == null ? factory.getMessage() : nullToEmpty(persisted.getMessageTemplate()));
+        dto.put("templateExternalId", persisted == null ? "" : nullToEmpty(persisted.getTemplateExternalId()));
         dto.put("defaultSubject", factory.getSubject());
         dto.put("defaultMessage", factory.getMessage());
         dto.put("availableVariables", EventVariableRegistry.variablesFor(type).stream().map(v -> {
@@ -238,6 +247,6 @@ public class NotificationTriggerConfigRestController {
     public record SaveRequest(List<NotificationTriggerConfig> triggers) {
     }
 
-    public record TemplateSaveRequest(String subjectTemplate, String messageTemplate) {
+    public record TemplateSaveRequest(String subjectTemplate, String messageTemplate, String templateExternalId) {
     }
 }

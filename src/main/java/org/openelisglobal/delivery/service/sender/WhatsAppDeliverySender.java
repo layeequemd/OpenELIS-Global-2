@@ -62,6 +62,9 @@ public class WhatsAppDeliverySender implements DeliverySender {
         if (GenericValidator.isBlankOrNull(to)) {
             throw new DeliveryException(Code.REJECTED, MessageUtil.getMessage("delivery.error.noAddress"));
         }
+        // A local number gets the lab's country code (set on the WhatsApp channel);
+        // WhatsApp needs the full international form.
+        to = SmsDeliverySender.internationalNumber(to, config.getCountryCode());
         if (!to.startsWith("+")) {
             to = "+" + to;
         }

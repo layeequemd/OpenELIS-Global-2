@@ -24,4 +24,8 @@ public abstract class NotificationConfig<T> extends BaseObject<Integer> {
     public abstract NotificationConfigOption getProviderEmail();
 
     public abstract NotificationConfigOption getProviderSMS();
+
+    public abstract NotificationConfigOption getPatientWhatsApp();
+
+    public abstract NotificationConfigOption getProviderWhatsApp();
 }

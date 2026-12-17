@@ -123,8 +123,10 @@ public class SampleEditForm extends BaseForm {
     private boolean customNotificationLogic;
     private List<String> patientEmailNotificationTestIds;
     private List<String> patientSMSNotificationTestIds;
+    private List<String> patientWhatsAppNotificationTestIds;
     private List<String> providerEmailNotificationTestIds;
     private List<String> providerSMSNotificationTestIds;
+    private List<String> providerWhatsAppNotificationTestIds;
 
     public SampleEditForm() {
         setFormName("SampleEditForm");
@@ -394,6 +396,14 @@ public class SampleEditForm extends BaseForm {
         this.patientSMSNotificationTestIds = patientSMSNotificationTestIds;
     }
 
+    public List<String> getPatientWhatsAppNotificationTestIds() {
+        return patientWhatsAppNotificationTestIds;
+    }
+
+    public void setPatientWhatsAppNotificationTestIds(List<String> patientWhatsAppNotificationTestIds) {
+        this.patientWhatsAppNotificationTestIds = patientWhatsAppNotificationTestIds;
+    }
+
     public List<String> getProviderEmailNotificationTestIds() {
         return providerEmailNotificationTestIds;
     }
@@ -408,6 +418,14 @@ public class SampleEditForm extends BaseForm {
 
     public void setProviderSMSNotificationTestIds(List<String> providerSMSNotificationTestIds) {
         this.providerSMSNotificationTestIds = providerSMSNotificationTestIds;
+    }
+
+    public List<String> getProviderWhatsAppNotificationTestIds() {
+        return providerWhatsAppNotificationTestIds;
+    }
+
+    public void setProviderWhatsAppNotificationTestIds(List<String> providerWhatsAppNotificationTestIds) {
+        this.providerWhatsAppNotificationTestIds = providerWhatsAppNotificationTestIds;
     }
 
     public List<IdValuePair> getRejectReasonList() {

@@ -38,7 +38,7 @@ public class NotificationConfigOption extends BaseObject<Integer> {
     }
 
     public enum NotificationMethod {
-        SMS, EMAIL
+        SMS, EMAIL, WHATSAPP
     }
 
     @Id

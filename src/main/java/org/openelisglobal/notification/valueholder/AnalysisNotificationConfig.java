@@ -132,4 +132,14 @@ public class AnalysisNotificationConfig extends NotificationConfig<Analysis> {
         return getOptionFor(NotificationNature.RESULT_VALIDATION, NotificationMethod.SMS,
                 NotificationPersonType.PROVIDER);
     }
+
+    public NotificationConfigOption getPatientWhatsApp() {
+        return getOptionFor(NotificationNature.RESULT_VALIDATION, NotificationMethod.WHATSAPP,
+                NotificationPersonType.PATIENT);
+    }
+
+    public NotificationConfigOption getProviderWhatsApp() {
+        return getOptionFor(NotificationNature.RESULT_VALIDATION, NotificationMethod.WHATSAPP,
+                NotificationPersonType.PROVIDER);
+    }
 }
