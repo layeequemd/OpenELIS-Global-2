@@ -44,10 +44,18 @@ vi.mock("../../../../utils/Utils", () => ({
   }),
   putToOpenElisServerJsonResponse: vi.fn((url, body, callback) => {
     calls.push(`PUT ${url} ${body}`);
-    callback({
-      error: "fields not offered to this slot: patientFirstName",
-      disallowedFields: ["patientFirstName"],
-    });
+    if (body.includes("patientFirstName")) {
+      callback({
+        error: "fields not offered to this slot: patientFirstName",
+        disallowedFields: ["patientFirstName"],
+      });
+    } else {
+      callback({
+        ...TEMPLATES.templates[0],
+        ...JSON.parse(body),
+        type: url.split("/").pop(),
+      });
+    }
   }),
 }));
 
@@ -72,6 +80,46 @@ describe("TemplatesTab", () => {
   beforeEach(() => {
     calls.length = 0;
     addNotification.mockClear();
+  });
+
+  it("sets the WhatsApp template's id, in the WhatsApp view only, and saves it", async () => {
+    render(
+      <IntlProvider locale="en" messages={messages}>
+        <TemplatesTab />
+      </IntlProvider>,
+    );
+    await screen.findByLabelText("Message Body");
+    expect(
+      screen.queryByLabelText("WhatsApp template ID"),
+    ).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("tab", { name: "WhatsApp" }));
+    const templateId = await screen.findByLabelText("WhatsApp template ID");
+    fireEvent.change(templateId, {
+      target: { value: "  HX0123456789abcdef  " },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save Template" }));
+
+    await waitFor(() =>
+      expect(
+        calls.some((call) =>
+          call.startsWith(
+            "PUT /rest/NotificationTriggerConfig/templates/REFERRAL_OUT",
+          ),
+        ),
+      ).toBe(true),
+    );
+    const put = calls.find((call) => call.startsWith("PUT "));
+    const sent = JSON.parse(
+      put.replace(
+        "PUT /rest/NotificationTriggerConfig/templates/REFERRAL_OUT ",
+        "",
+      ),
+    );
+    expect(sent.templateExternalId).toBe("HX0123456789abcdef");
+    expect(sent.messageTemplate).toBe(
+      "Sample [sampleAccessionNumber] was referred to [labName].",
+    );
   });
 
   it("names the refused merge fields when a template is not saved", async () => {

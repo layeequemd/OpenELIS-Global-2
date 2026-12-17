@@ -12,13 +12,13 @@ import { useIntl } from "react-intl";
 
 /**
  * One sample's result reporting table: for each test, whether the patient and
- * the requester are told by email or SMS when the result is validated. The
+ * the requester are told by email, SMS or WhatsApp when the result is validated. The
  * ticks live in the order form (see useResultReporting); this only shows them.
  *
  * @param selectedTests the sample's tests
  * @param sampleIndex position of the sample, to keep box ids unique
  * @param selection test ids ticked per kind: patientEmail, patientSMS,
- *   providerEmail, providerSMS
+ *   providerEmail, providerSMS, patientWhatsApp, providerWhatsApp
  * @param onToggle called with (kind, testId, checked)
  */
 const OrderResultReporting = ({
@@ -64,6 +64,12 @@ const OrderResultReporting = ({
                 <TableCell>
                   {box("patientEmail", "patientEmail", testId, "Email")}
                   {box("patientSMS", "patientSMS", testId, "SMS")}
+                  {box(
+                    "patientWhatsApp",
+                    "patientWhatsApp",
+                    testId,
+                    "WhatsApp",
+                  )}
                 </TableCell>
                 <TableCell>
                   {box(
@@ -73,6 +79,12 @@ const OrderResultReporting = ({
                     intl.formatMessage({ id: "provider.email" }),
                   )}
                   {box("providerSMS", "providerSMS", testId, "SMS")}
+                  {box(
+                    "providerWhatsApp",
+                    "providerWhatsApp",
+                    testId,
+                    "WhatsApp",
+                  )}
                 </TableCell>
               </TableRow>
             );

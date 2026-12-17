@@ -45,6 +45,8 @@ const config = (testId, active) => {
     patientSMS: option("SMS", "PATIENT"),
     providerEmail: option("EMAIL", "PROVIDER"),
     providerSMS: option("SMS", "PROVIDER"),
+    patientWhatsApp: option("WHATSAPP", "PATIENT"),
+    providerWhatsApp: option("WHATSAPP", "PROVIDER"),
   };
 };
 
@@ -70,8 +72,8 @@ describe("useResultReporting", () => {
 
   it("starts with the boxes ticked that the tests are set to report by default", async () => {
     serverAnswers([
-      config("1", ["EMAIL_PATIENT", "EMAIL_PROVIDER"]),
-      config("2", ["SMS_PATIENT"]),
+      config("1", ["EMAIL_PATIENT", "EMAIL_PROVIDER", "WHATSAPP_PROVIDER"]),
+      config("2", ["SMS_PATIENT", "WHATSAPP_PATIENT"]),
     ]);
 
     const { result } = renderReporting([{ tests: [CBC, ESR] }]);
@@ -84,6 +86,8 @@ describe("useResultReporting", () => {
       patientSMS: ["2"],
       providerEmail: ["1"],
       providerSMS: [],
+      patientWhatsApp: ["2"],
+      providerWhatsApp: ["1"],
     });
     expect(getFromOpenElisServer.mock.calls[0][0]).toBe(
       "/rest/TestNotificationConfig/raw/list?testIds=1&testIds=2",
@@ -103,6 +107,8 @@ describe("useResultReporting", () => {
       patientSMSNotificationTestIds: [],
       providerEmailNotificationTestIds: [],
       providerSMSNotificationTestIds: [],
+      patientWhatsAppNotificationTestIds: [],
+      providerWhatsAppNotificationTestIds: [],
     });
   });
 
@@ -158,6 +164,31 @@ describe("useResultReporting", () => {
     ).toEqual(["2"]);
   });
 
+  it("ticks and unticks WhatsApp for the patient and the requester separately", async () => {
+    serverAnswers([]);
+    const { result } = renderReporting([{ tests: [CBC] }]);
+
+    act(() => result.current.toggle("patientWhatsApp", "1", true));
+    act(() => result.current.toggle("providerWhatsApp", "1", true));
+    expect(
+      lastReported(setOrderFormValues).patientWhatsAppNotificationTestIds,
+    ).toEqual(["1"]);
+    expect(
+      lastReported(setOrderFormValues).providerWhatsAppNotificationTestIds,
+    ).toEqual(["1"]);
+    expect(
+      lastReported(setOrderFormValues).patientSMSNotificationTestIds,
+    ).toEqual([]);
+
+    act(() => result.current.toggle("patientWhatsApp", "1", false));
+    expect(
+      lastReported(setOrderFormValues).patientWhatsAppNotificationTestIds,
+    ).toEqual([]);
+    expect(
+      lastReported(setOrderFormValues).providerWhatsAppNotificationTestIds,
+    ).toEqual(["1"]);
+  });
+
   it("does not ask again for a test it already knows", async () => {
     serverAnswers([]);
     const { rerender } = renderHook(
@@ -183,6 +214,8 @@ describe("OrderResultReporting", () => {
     patientSMS: [],
     providerEmail: [],
     providerSMS: ["2"],
+    patientWhatsApp: ["2"],
+    providerWhatsApp: [],
   };
 
   const renderTable = (onToggle, sampleIndex = 0) =>
@@ -219,6 +252,25 @@ describe("OrderResultReporting", () => {
       screen.getByLabelText("Email", { selector: "#patientEmail_0_1" }),
     );
     expect(onToggle).toHaveBeenCalledWith("patientEmail", "1", false);
+  });
+
+  it("offers WhatsApp for the patient and the requester", async () => {
+    const onToggle = vi.fn();
+    renderTable(onToggle);
+
+    expect(document.getElementById("patientWhatsApp_0_2")).toBeChecked();
+    expect(document.getElementById("patientWhatsApp_0_1")).not.toBeChecked();
+    expect(document.getElementById("providerWhatsApp_0_1")).not.toBeChecked();
+
+    await userEvent.click(
+      screen.getByLabelText("WhatsApp", { selector: "#providerWhatsApp_0_1" }),
+    );
+    expect(onToggle).toHaveBeenCalledWith("providerWhatsApp", "1", true);
+
+    await userEvent.click(
+      screen.getByLabelText("WhatsApp", { selector: "#patientWhatsApp_0_2" }),
+    );
+    expect(onToggle).toHaveBeenCalledWith("patientWhatsApp", "2", false);
   });
 
   it("gives each sample's boxes their own ids", () => {

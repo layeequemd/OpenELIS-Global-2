@@ -211,6 +211,18 @@ function TestNotificationConfigEdit() {
         case "providerSMS":
           updatedConfig.providerSMS.active = checked;
           break;
+        case "patientWhatsApp":
+          updatedConfig.patientWhatsApp = {
+            ...updatedConfig.patientWhatsApp,
+            active: checked,
+          };
+          break;
+        case "providerWhatsApp":
+          updatedConfig.providerWhatsApp = {
+            ...updatedConfig.providerWhatsApp,
+            active: checked,
+          };
+          break;
         default:
           break;
       }
@@ -380,6 +392,32 @@ function TestNotificationConfigEdit() {
                   }
                   checked={
                     testNotificationConfigEditDataPost.config.providerEmail
+                      ?.active ?? false
+                  }
+                  onChange={handleCheckboxChange}
+                />
+              </Column>
+              <Column lg={4} md={4} sm={2}>
+                <Checkbox
+                  id="patientWhatsApp"
+                  labelText={
+                    <FormattedMessage id="testnotification.patient.whatsapp" />
+                  }
+                  checked={
+                    testNotificationConfigEditDataPost.config.patientWhatsApp
+                      ?.active ?? false
+                  }
+                  onChange={handleCheckboxChange}
+                />
+              </Column>
+              <Column lg={4} md={4} sm={2}>
+                <Checkbox
+                  id="providerWhatsApp"
+                  labelText={
+                    <FormattedMessage id="testnotification.provider.whatsapp" />
+                  }
+                  checked={
+                    testNotificationConfigEditDataPost.config.providerWhatsApp
                       ?.active ?? false
                   }
                   onChange={handleCheckboxChange}

@@ -49,6 +49,8 @@ const CHANNEL_LABEL_IDS = {
   patientSMS: "testnotification.patient.sms",
   providerEmail: "testnotification.provider.email",
   providerSMS: "testnotification.provider.sms",
+  patientWhatsApp: "testnotification.patient.whatsapp",
+  providerWhatsApp: "testnotification.provider.whatsapp",
 };
 
 function TestNotificationConfigMenu() {
@@ -241,6 +243,19 @@ function TestNotificationConfigMenu() {
                 ...item,
                 providerSMS: { ...item.providerSMS, active: isChecked },
               };
+            case "patientWhatsApp":
+              return {
+                ...item,
+                patientWhatsApp: { ...item.patientWhatsApp, active: isChecked },
+              };
+            case "providerWhatsApp":
+              return {
+                ...item,
+                providerWhatsApp: {
+                  ...item.providerWhatsApp,
+                  active: isChecked,
+                },
+              };
             default:
               return item;
           }
@@ -269,7 +284,9 @@ function TestNotificationConfigMenu() {
       cell.info.header === "patientEmail" ||
       cell.info.header === "patientSMS" ||
       cell.info.header === "providerEmail" ||
-      cell.info.header === "providerSMS"
+      cell.info.header === "providerSMS" ||
+      cell.info.header === "patientWhatsApp" ||
+      cell.info.header === "providerWhatsApp"
     ) {
       return (
         <TableCell key={cell.id}>
@@ -436,6 +453,12 @@ function TestNotificationConfigMenu() {
                           providerSMS: item.providerSMS.active
                             ? "true"
                             : "false",
+                          patientWhatsApp: item.patientWhatsApp?.active
+                            ? "true"
+                            : "false",
+                          providerWhatsApp: item.providerWhatsApp?.active
+                            ? "true"
+                            : "false",
                           testName: testNamesMap[item.testId] || item.testId,
                         }))}
                       headers={[
@@ -473,6 +496,18 @@ function TestNotificationConfigMenu() {
                           key: "providerSMS",
                           header: intl.formatMessage({
                             id: "testnotification.provider.sms",
+                          }),
+                        },
+                        {
+                          key: "patientWhatsApp",
+                          header: intl.formatMessage({
+                            id: "testnotification.patient.whatsapp",
+                          }),
+                        },
+                        {
+                          key: "providerWhatsApp",
+                          header: intl.formatMessage({
+                            id: "testnotification.provider.whatsapp",
                           }),
                         },
                         {

@@ -92,6 +92,9 @@ export default function TemplatesTab() {
   const onBodyChange = (type, value) =>
     updateTemplate(type, (t) => ({ ...t, messageTemplate: value }));
 
+  const onTemplateIdChange = (type, value) =>
+    updateTemplate(type, (t) => ({ ...t, templateExternalId: value }));
+
   const onResetToDefault = (type) => {
     updateTemplate(type, (t) => ({
       ...t,
@@ -109,6 +112,11 @@ export default function TemplatesTab() {
       JSON.stringify({
         subjectTemplate: tpl.subjectTemplate,
         messageTemplate: tpl.messageTemplate,
+        // Only sent when the server told us the current value, so an older
+        // server never has an id cleared by a page that does not know it.
+        ...(typeof tpl.templateExternalId === "string" && {
+          templateExternalId: tpl.templateExternalId.trim(),
+        }),
       }),
       (res) => {
         setSaving(false);
@@ -320,6 +328,24 @@ export default function TemplatesTab() {
                             value={tpl.subjectTemplate || ""}
                             onChange={(e) =>
                               onSubjectChange(type, e.target.value)
+                            }
+                          />
+                        </div>
+                      )}
+
+                      {!isEmail && (
+                        <div style={{ marginBottom: "1rem" }}>
+                          <TextInput
+                            id={`externalid-${type}`}
+                            labelText={intl.formatMessage({
+                              id: "notificationtrigger.templates.externalid.label",
+                            })}
+                            helperText={intl.formatMessage({
+                              id: "notificationtrigger.templates.externalid.help",
+                            })}
+                            value={tpl.templateExternalId || ""}
+                            onChange={(e) =>
+                              onTemplateIdChange(type, e.target.value)
                             }
                           />
                         </div>

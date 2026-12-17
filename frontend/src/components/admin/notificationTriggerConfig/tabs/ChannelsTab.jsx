@@ -340,6 +340,17 @@ function ChannelForm({ channel, onSaved }) {
                 {...field("host")}
               />
             </Column>
+            <Column lg={4} md={4} sm={4}>
+              <TextInput
+                labelText={intl.formatMessage({
+                  id: "delivery.channel.countryCode",
+                })}
+                helperText={intl.formatMessage({
+                  id: "delivery.channel.whatsapp.countryCode.help",
+                })}
+                {...field("countryCode")}
+              />
+            </Column>
           </>
         )}
         {channel.channel === "SMS" && (

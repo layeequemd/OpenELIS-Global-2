@@ -179,6 +179,34 @@ describe("ChannelsTab", () => {
     expect(addNotification.mock.calls[0][0].message).toBe("Channel saved.");
   });
 
+  it("saves the country code of the WhatsApp channel, so a local number gets it in front", async () => {
+    wrap(<ChannelsTab />);
+    await waitFor(() =>
+      expect(screen.getByTestId("channel-edit-WHATSAPP")).toBeInTheDocument(),
+    );
+    fireEvent.click(screen.getByTestId("channel-edit-WHATSAPP"));
+    fireEvent.change(screen.getByLabelText("Default country code"), {
+      target: { value: "+91" },
+    });
+
+    fireEvent.click(screen.getByTestId("channel-save-WHATSAPP"));
+
+    await waitFor(() =>
+      expect(
+        calls.some((call) =>
+          call.startsWith("PUT /rest/delivery/channels/whatsapp"),
+        ),
+      ).toBe(true),
+    );
+    const put = calls.find((call) =>
+      call.startsWith("PUT /rest/delivery/channels/whatsapp"),
+    );
+    expect(
+      JSON.parse(put.replace("PUT /rest/delivery/channels/whatsapp ", ""))
+        .countryCode,
+    ).toBe("+91");
+  });
+
   it("names the field the server refused and marks it", async () => {
     wrap(<ChannelsTab />);
     await waitFor(() =>

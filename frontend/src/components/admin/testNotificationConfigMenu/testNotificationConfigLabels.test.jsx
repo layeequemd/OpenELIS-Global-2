@@ -32,6 +32,8 @@ const channels = {
   patientSMS: { active: false },
   providerEmail: { active: false },
   providerSMS: { active: false },
+  patientWhatsApp: { active: false },
+  providerWhatsApp: { active: true },
 };
 
 const renderAt = (entry, path, Component) =>
@@ -55,6 +57,7 @@ const renderAt = (entry, path, Component) =>
 
 describe("test notification screens label their controls", () => {
   beforeEach(() => {
+    postToOpenElisServerJsonResponse.mockReset();
     getFromOpenElisServer.mockReset();
     getFromOpenElisServer.mockImplementation((url, callback) => {
       if (url.startsWith("/rest/TestNotificationConfigMenu")) {
@@ -83,11 +86,59 @@ describe("test notification screens label their controls", () => {
     );
     expect(patientEmail).toHaveAttribute("type", "checkbox");
     expect(patientEmail).toBeChecked();
-    for (const channel of ["Patient SMS", "Provider Email", "Provider SMS"]) {
+    for (const channel of [
+      "Patient SMS",
+      "Provider Email",
+      "Provider SMS",
+      "Patient WhatsApp",
+    ]) {
       expect(
         screen.getByLabelText(`Send ${channel} for Test One`),
       ).not.toBeChecked();
     }
+    expect(
+      screen.getByLabelText("Send Provider WhatsApp for Test One"),
+    ).toBeChecked();
+  }, 30000);
+
+  it("lets WhatsApp be switched on for a test and saves it", async () => {
+    getFromOpenElisServer.mockImplementation((url, callback) => {
+      if (url.startsWith("/rest/TestNotificationConfig")) {
+        return callback({
+          config: {
+            ...JSON.parse(JSON.stringify(channels)),
+            testId: "1",
+          },
+        });
+      }
+      if (url.startsWith("/rest/test-list")) {
+        return callback([{ id: "1", value: "Test One" }]);
+      }
+      return callback([]);
+    });
+    renderAt(
+      "/MasterListsPage/testNotificationConfig?testId=1",
+      "/MasterListsPage/testNotificationConfig",
+      TestNotificationConfigEdit,
+    );
+
+    const patientWhatsApp = await screen.findByLabelText(
+      "Patient WhatsApp",
+      {},
+      { timeout: 10000 },
+    );
+    expect(patientWhatsApp).not.toBeChecked();
+    expect(screen.getByLabelText("Provider WhatsApp")).toBeChecked();
+    fireEvent.click(patientWhatsApp);
+    expect(screen.getByLabelText("Patient WhatsApp")).toBeChecked();
+
+    fireEvent.click(screen.getAllByRole("button", { name: "Save" })[0]);
+
+    expect(postToOpenElisServerJsonResponse).toHaveBeenCalledTimes(1);
+    const sent = JSON.parse(postToOpenElisServerJsonResponse.mock.calls[0][1]);
+    expect(sent.config.patientWhatsApp.active).toBe(true);
+    expect(sent.config.providerWhatsApp.active).toBe(true);
+    expect(sent.config.patientSMS.active).toBe(false);
   }, 30000);
 
   it("names the subject and message template fields", async () => {

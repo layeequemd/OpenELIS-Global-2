@@ -3,7 +3,7 @@ import { getFromOpenElisServer } from "../utils/Utils";
 
 /**
  * Result reporting on the order form: which tests tell the patient and/or the
- * requester, by email or SMS, when a result is validated.
+ * requester, by email, SMS or WhatsApp, when a result is validated.
  *
  * The server keeps one choice per test (not per sample), so the choices are
  * held here once for the whole order. Every sample's table shows and changes
@@ -16,6 +16,8 @@ const KINDS = {
   patientSMS: true,
   providerEmail: true,
   providerSMS: true,
+  patientWhatsApp: true,
+  providerWhatsApp: true,
 };
 
 /** The order-form field that carries each kind's test ids. */
@@ -24,6 +26,8 @@ const ORDER_FIELDS = {
   patientSMS: "patientSMSNotificationTestIds",
   providerEmail: "providerEmailNotificationTestIds",
   providerSMS: "providerSMSNotificationTestIds",
+  patientWhatsApp: "patientWhatsAppNotificationTestIds",
+  providerWhatsApp: "providerWhatsAppNotificationTestIds",
 };
 
 const NOTHING_TICKED = {
@@ -31,6 +35,8 @@ const NOTHING_TICKED = {
   patientSMS: [],
   providerEmail: [],
   providerSMS: [],
+  patientWhatsApp: [],
+  providerWhatsApp: [],
 };
 
 /**
