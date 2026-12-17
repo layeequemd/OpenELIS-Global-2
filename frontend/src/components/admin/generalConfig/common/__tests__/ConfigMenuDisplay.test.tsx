@@ -343,6 +343,54 @@ describe("ConfigMenuDisplay", () => {
     );
     expect(postToOpenElisServer).not.toHaveBeenCalled();
   });
+
+  it("saves typed English and French text as the translations to store", async () => {
+    // The server's localization also carries read-only views of the stored
+    // text (localizedValue, values); sent back, they would overwrite what was
+    // typed with the old text.
+    const banner = {
+      id: "82",
+      paramName: "bannerHeading",
+      description: "Text for banner",
+      value: "2",
+      valueType: "text",
+      tag: "localization",
+      localization: {
+        id: "2",
+        values: {
+          en: { locale: "en", value: "Test LIMS" },
+          fr: { locale: "fr", value: "Test LIMS" },
+        },
+        french: "Test LIMS",
+        english: "Test LIMS",
+        localizedValue: "Test LIMS",
+        valuesAsMap: { en: "Test LIMS", fr: "Test LIMS" },
+      },
+    };
+    (getFromOpenElisServer as ReturnType<typeof vi.fn>).mockImplementation(
+      (url: string, callback: (r: unknown) => void) => {
+        if (url === `/rest/${MENU}`) return callback({ menuList: [banner] });
+        if (url.startsWith(`/rest/${CONFIG}?ID=`)) return callback(banner);
+        return callback(undefined);
+      },
+    );
+    await openTheEditor();
+
+    const english = await screen.findByLabelText("English");
+    await userEvent.clear(english);
+    await userEvent.type(english, "Datamake LMS");
+    const french = screen.getByLabelText("French");
+    await userEvent.clear(french);
+    await userEvent.type(french, "Datamake LMS FR");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    const [, body] = (postToOpenElisServer as ReturnType<typeof vi.fn>).mock
+      .calls[0];
+    expect(JSON.parse(body).localization).toEqual({
+      english: "Datamake LMS",
+      french: "Datamake LMS FR",
+    });
+  });
 });
 
 /**

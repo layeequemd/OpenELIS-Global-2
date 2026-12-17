@@ -297,9 +297,7 @@ public class SiteInformationRestController extends BaseController {
         String forward = FWD_SUCCESS_INSERT;
         if (localizationService.languageChanged(localization, newLocalization)) {
             Errors errors;
-            for (Locale locale : newLocalization.getAllActiveLocales()) {
-                localization.setLocalizedValue(locale, newLocalization.getLocalizedValue(locale));
-            }
+            localization.applyEditedValues(newLocalization);
             try {
                 localizationService.update(localization);
             } catch (LIMSRuntimeException e) {

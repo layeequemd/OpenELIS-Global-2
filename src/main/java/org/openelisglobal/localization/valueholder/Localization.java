@@ -303,6 +303,25 @@ public class Localization extends BaseObject<String> {
         setLocalizedValue(LocaleContextHolder.getLocale().getLanguage(), value);
     }
 
+    /**
+     * Takes an edit made in a settings form: each language that was filled in
+     * replaces the stored text. A language left blank or not sent keeps its text,
+     * and no language is added for a blank code.
+     *
+     * @param edited the languages as typed
+     */
+    public void applyEditedValues(Localization edited) {
+        if (edited.getValues() == null) {
+            return;
+        }
+        for (Map.Entry<String, LocalizationValue> entry : edited.getValues().entrySet()) {
+            String value = entry.getValue().getValue();
+            if (!GenericValidator.isBlankOrNull(entry.getKey()) && !GenericValidator.isBlankOrNull(value)) {
+                setLocalizedValue(entry.getKey(), value);
+            }
+        }
+    }
+
     public List<Locale> getAllActiveLocales() {
         return SpringContext.getBean(LocalizationService.class).getAllActiveLocales();
     }

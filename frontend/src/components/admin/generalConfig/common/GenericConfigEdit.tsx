@@ -222,7 +222,20 @@ const GenericConfigEdit = ({
 
       postToOpenElisServerFormData(`/rest/logoUpload`, formData, handleSubmit);
     } else {
-      const body = JSON.stringify(FormEntryConfig);
+      // A localization is sent as just the two typed texts. The server's copy
+      // also holds read-only views of the stored text (localizedValue,
+      // values), which would overwrite the typed text with the old one.
+      const body = JSON.stringify(
+        FormEntryConfig!.tag === "localization"
+          ? {
+              ...FormEntryConfig,
+              localization: {
+                english: textInputEnglishValue,
+                french: textInputFrenchValue,
+              },
+            }
+          : FormEntryConfig,
+      );
       postToOpenElisServer(`/rest/${menuType}?ID=${ID}`, body, handleSubmit);
     }
   };
