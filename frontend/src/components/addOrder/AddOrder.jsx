@@ -38,6 +38,7 @@ import { priorities } from "../data/orderOptions";
 import { NotificationKinds } from "../common/CustomNotification";
 import AutoComplete from "../common/AutoComplete";
 import OrderResultReporting from "./OrderResultReporting";
+import useResultReporting from "./useResultReporting";
 import LabelsSection, {
   seedPersistPayload,
 } from "../barcodeWorkflow/LabelsSection";
@@ -65,6 +66,9 @@ const AddOrder = (props) => {
     stagedAttachments,
     setStagedAttachments,
   } = props;
+  // Which tests tell the patient / requester when a result is validated.
+  const { selection: reportingSelection, toggle: toggleReporting } =
+    useResultReporting(samples, setOrderFormValues);
   const [otherTestLocationCodeId, setOtherTestLocationCodeId] = useState("");
   const [providers, setProviders] = useState([]);
   const [paymentOptions, setPaymentOptions] = useState([]);
@@ -862,17 +866,6 @@ const AddOrder = (props) => {
       ...prev,
       labelPersistRequest: persistPayload,
     }));
-  };
-
-  const reportingNotifications = (object) => {
-    setOrderFormValues({
-      ...orderFormValues,
-      customNotificationLogic: true,
-      patientSMSNotificationTestIds: object.patientSMSNotificationTestIds,
-      patientEmailNotificationTestIds: object.patientEmailNotificationTestIds,
-      providerSMSNotificationTestIds: object.providerSMSNotificationTestIds,
-      providerEmailNotificationTestIds: object.providerEmailNotificationTestIds,
-    });
   };
 
   const handleKeyPress = (event) => {
@@ -1811,7 +1804,9 @@ const AddOrder = (props) => {
                   </h4>
                   <OrderResultReporting
                     selectedTests={sample.tests}
-                    reportingNotifications={reportingNotifications}
+                    sampleIndex={index}
+                    selection={reportingSelection}
+                    onToggle={toggleReporting}
                   />
                 </div>
               );
